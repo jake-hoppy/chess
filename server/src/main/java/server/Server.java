@@ -7,6 +7,7 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import service.*;
 import java.util.Map;
+import server.websocket.WebSocketHandler;
 
 public class Server {
 
@@ -32,6 +33,13 @@ public class Server {
         UserHandler userHandler = new UserHandler(userService);
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
+
+        WebSocketHandler webSocketHandler = new WebSocketHandler(authDAO, gameDAO);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
 
         // Routes
         javalin.delete("/db", ctx -> {
