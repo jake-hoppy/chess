@@ -9,6 +9,8 @@ import model.GameData;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsCloseHandler, WsMessageHandler {
     private final AuthDAO authDAO;
@@ -51,9 +53,29 @@ public class WebSocketHandler implements WsConnectHandler, WsCloseHandler, WsMes
                 connections.send(session, new ErrorMessage("Error: game not found"));
                 return;
             }
+            switch (command.getCommandType()) {
+                case CONNECT -> connect(session, auth.username(), game);
+                case MAKE_MOVE, LEAVE, RESIGN ->
+                        connections.send(session, new ErrorMessage("Error: not implemented yet"));
+            }
 
         } catch (Exception e) {
             connections.send(session, new ErrorMessage("Error: invalid command"));
         }
+    }
+    private void connect(Session session, String username, GameData game) {
+        connections.add(game.gameID(), session);
+        connections.send(session, new LoadGameMessage(game.game()));
+
+        String role;
+        if (username.equals(game.whiteUsername())) {
+            role = "the white player";
+        } else if (username.equals(game.blackUsername())) {
+            role = "the black player";
+        } else {
+            role = "an observer";
+        }
+        connections.broadcast(game.gameID(), session,
+                new NotificationMessage(username + " joined the game as " + role));
     }
 }
