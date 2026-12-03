@@ -39,4 +39,12 @@ public class ConnectionManager {
             System.out.println("Failed to send websocket message: " + e.getMessage());
         }
     }
+
+    public void broadcast(int gameID, Session exclude, ServerMessage message){
+        for (Session session : games.getOrDefault(gameID, Set.of())) {
+            if(!session.equals(exclude)){
+                send(session, message);
+            }
+        }
+    }
 }
