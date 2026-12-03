@@ -19,4 +19,10 @@ public class ConnectionManager {
             sessions.remove(session);
         }
     }
+
+    public void removeEverywhere(Session session){
+        for (Set<Session> sessions : games.values()){
+            sessions.remove(session);
+        }
+    }
 }
