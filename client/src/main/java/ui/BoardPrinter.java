@@ -5,12 +5,20 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.Collection;
+import java.util.Set;
+
 import static ui.EscapeSequences.*;
 
 /** Turns a ChessBoard into colored text for the terminal. */
 public class BoardPrinter {
 
     public static String draw(ChessBoard board, ChessGame.TeamColor perspective) {
+        return draw(board, perspective, null, Set.of());
+    }
+
+    public static String draw(ChessBoard board, ChessGame.TeamColor perspective,
+                              ChessPosition selected, Collection<ChessPosition> highlights) {
         boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
         StringBuilder out = new StringBuilder();
 
@@ -20,7 +28,7 @@ public class BoardPrinter {
             out.append(" ").append(row).append(" ");
             for (int j = 0; j < 8; j++) {
                 int col = whiteView ? 1 + j : 8 - j;
-                out.append(squareColor(row, col));
+                out.append(squareColor(row, col, selected, highlights));
                 out.append(pieceText(board.getPiece(new ChessPosition(row, col))));
             }
             out.append(RESET_BG_COLOR).append(RESET_TEXT_COLOR);
@@ -39,8 +47,16 @@ public class BoardPrinter {
         return labels.append("\n").toString();
     }
 
-    private static String squareColor(int row, int col) {
+    private static String squareColor(int row, int col, ChessPosition selected,
+                                      Collection<ChessPosition> highlights) {
+        ChessPosition position = new ChessPosition(row, col);
+        if (position.equals(selected)) {
+            return SET_BG_COLOR_YELLOW;
+        }
         boolean dark = (row + col) % 2 == 0;
+        if (highlights.contains(position)) {
+            return dark ? SET_BG_COLOR_DARK_GREEN : SET_BG_COLOR_GREEN;
+        }
         return dark ? SET_BG_COLOR_BLACK : SET_BG_COLOR_LIGHT_GREY;
     }
 
