@@ -15,7 +15,7 @@ import java.util.Objects;
 public class ChessGame {
     private ChessBoard board;
     private TeamColor teamTurn;
-    private boolean GameOver = false;
+    private boolean gameOver = false;
 
     public ChessGame() {
         this.board = new ChessBoard();
@@ -31,9 +31,13 @@ public class ChessGame {
         teamTurn = team;
     }
 
-    public boolean isGameOver() {return GameOver; }
+    public boolean isGameOver() {
+        return gameOver;
+    }
 
-    public void setGameOver() {this.GameOver = GameOver;}
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
+    }
 
     /**
      * Enum identifying the 2 possible teams in a chess game
