@@ -11,6 +11,10 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+import chess.ChessMove;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.UserGameCommand;
+import java.io.IOException;
 
 import java.net.URI;
 
@@ -51,6 +55,34 @@ public class WebSocketFacade extends Endpoint {
             observer.notify(message);
         } catch (Throwable t) {
             System.out.println("Problem reading a message from the server.");
+        }
+    }
+
+    public void connect(String authToken, int gameID) throws ResponseException {
+        send(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID));
+    }
+
+    public void makeMove(String authToken, int gameID, ChessMove move) throws ResponseException {
+        send(new MakeMoveCommand(authToken, gameID, move));
+    }
+
+    public void resign(String authToken, int gameID) throws ResponseException {
+        send(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID));
+    }
+
+    public void leave(String authToken, int gameID) throws ResponseException {
+        send(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID));
+        try {
+            session.close();
+        } catch (IOException ignored) {
+        }
+    }
+
+    private void send(UserGameCommand command) throws ResponseException {
+        try {
+            session.getBasicRemote().sendText(gson.toJson(command));
+        } catch (IOException e) {
+            throw new ResponseException(0, "Lost connection to the game server.");
         }
     }
 }
