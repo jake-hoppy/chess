@@ -1,10 +1,15 @@
 package ui;
 
-import client.ServerMessageObserver;
-import websocket.messages.ServerMessage;
 import chess.ChessGame;
 import client.ResponseException;
+import client.ServerMessageObserver;
 import client.WebSocketFacade;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
+
+import static ui.EscapeSequences.*;
 
 public class GameplayClient implements ServerMessageObserver {
 
@@ -26,6 +31,24 @@ public class GameplayClient implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
-        // filled in later
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                game = ((LoadGameMessage) message).getGame();
+                System.out.print("\n" + drawBoard());
+            }
+            case NOTIFICATION -> System.out.print("\n" + SET_TEXT_COLOR_GREEN
+                    + ((NotificationMessage) message).getMessage() + RESET_TEXT_COLOR + "\n");
+            case ERROR -> System.out.print("\n" + SET_TEXT_COLOR_RED
+                    + ((ErrorMessage) message).getErrorMessage() + RESET_TEXT_COLOR + "\n");
+        }
+        System.out.print("[IN GAME] >>> ");
+    }
+
+    private ChessGame.TeamColor perspective() {
+        return (color == null) ? ChessGame.TeamColor.WHITE : color;
+    }
+
+    private String drawBoard() {
+        return BoardPrinter.draw(game.getBoard(), perspective());
     }
 }
