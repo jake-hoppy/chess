@@ -9,6 +9,8 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.util.Locale;
+
 import static ui.EscapeSequences.*;
 
 public class GameplayClient implements ServerMessageObserver {
@@ -50,5 +52,32 @@ public class GameplayClient implements ServerMessageObserver {
 
     private String drawBoard() {
         return BoardPrinter.draw(game.getBoard(), perspective());
+    }
+
+    public boolean hasLeft(){
+        return left;
+    }
+
+    public String eval(String input){
+        String[] tokens = input.trim().split("\\s+");
+        String cmd = tokens[0].toLowerCase();
+        return switch (cmd) {
+            default -> help();
+        };
+    }
+    public String help() {
+        String common = """
+                  redraw: redraw the chess board
+                  highlight <SQUARE>: show legal moves for a piece (e.g. highlight e2)
+                  leave: leave the game
+                  help: show possible commands
+                """;
+        if (color == null) {
+            return common;
+        }
+        return """
+                  move <FROM> <TO> [PROMOTION] - make a move (e.g. move e2 e4, move e7 e8 q)
+                  resign - forfeit the game
+                """ + common;
     }
 }
