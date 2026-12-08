@@ -106,4 +106,7 @@ public class ServerFacade {
         }
         return "Error: request failed";
     }
+    public String serverUrl() {
+        return serverUrl;
+    }
 }
