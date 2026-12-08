@@ -3,7 +3,6 @@ package ui;
 import client.ResponseException;
 import client.ServerFacade;
 import model.GameData;
-import chess.ChessBoard;
 import chess.ChessGame;
 
 import java.util.ArrayList;
@@ -17,6 +16,7 @@ public class PostloginClient {
     private final String username;
     private boolean loggedOut = false;
     private List<GameData> games = new ArrayList<>();   // list number N is games.get(N - 1)
+    private GameplayClient gameplay;                    // set when play/observe succeeds
 
     public PostloginClient(ServerFacade facade, String authToken, String username) {
         this.facade = facade;
@@ -26,6 +26,12 @@ public class PostloginClient {
 
     public String username() { return username; }
     public boolean isLoggedOut() { return loggedOut; }
+
+    public GameplayClient takeGameplay() {
+        GameplayClient started = gameplay;
+        gameplay = null;
+        return started;
+    }
 
     public String eval(String input) {
         String[] tokens = input.trim().split("\\s+");
@@ -129,8 +135,13 @@ public class PostloginClient {
             }
             return errorMessage(e, "Joining the game");
         }
-        return "Joined \"" + game.gameName() + "\" as " + color + ".\n"
-                + startingBoard(ChessGame.TeamColor.valueOf(color));
+        try {
+            gameplay = new GameplayClient(facade.serverUrl(), authToken, game.gameID(),
+                    ChessGame.TeamColor.valueOf(color));
+        } catch (ResponseException e) {
+            return "Joined the game, but couldn't connect to the game server.\n";
+        }
+        return "Joined \"" + game.gameName() + "\" as " + color + ".\n";
     }
 
     private String observe(String[] tokens) {
@@ -141,8 +152,12 @@ public class PostloginClient {
         if (game == null) {
             return badNumberMessage();
         }
-        return "Observing \"" + game.gameName() + "\".\n"
-                + startingBoard(ChessGame.TeamColor.WHITE);
+        try {
+            gameplay = new GameplayClient(facade.serverUrl(), authToken, game.gameID(), null);
+        } catch (ResponseException e) {
+            return "Couldn't connect to the game server.\n";
+        }
+        return "Observing \"" + game.gameName() + "\".\n";
     }
 
     private GameData gameFromNumber(String text) {
@@ -161,11 +176,5 @@ public class PostloginClient {
             return "Run list first to see the game numbers.\n";
         }
         return "Pick a game number from 1 to " + games.size() + ".\n";
-    }
-
-    private String startingBoard(ChessGame.TeamColor perspective) {
-        ChessBoard board = new ChessBoard();
-        board.resetBoard();
-        return BoardPrinter.draw(board, perspective);
     }
 }
