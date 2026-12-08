@@ -8,6 +8,9 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.ChessPosition;
 
 import java.util.Locale;
 
@@ -64,6 +67,7 @@ public class GameplayClient implements ServerMessageObserver {
         return switch (cmd) {
             case "redraw" -> redraw();
             case "leave" -> leave();
+            case "move" -> move(tokens);
             default -> help();
         };
     }
@@ -97,5 +101,68 @@ public class GameplayClient implements ServerMessageObserver {
         }
         left = true;
         return "you left the game. \n";
+    }
+    private String move(String[] tokens) {
+        if (color == null) {
+            return "Observers can't make moves.\n";
+        }
+        if (tokens.length < 3 || tokens.length > 4) {
+            return "Usage: move <FROM> <TO> [q|r|b|n]   (e.g. move e2 e4)\n";
+        }
+        ChessPosition from = parseSquare(tokens[1]);
+        ChessPosition to = parseSquare(tokens[2]);
+        if (from == null || to == null) {
+            return "Squares look like e2 or h8 (letters a-h, numbers 1-8).\n";
+        }
+
+        ChessPiece.PieceType promotion = null;
+        if (tokens.length == 4) {
+            promotion = parsePromotion(tokens[3]);
+            if (promotion == null) {
+                return "Promotion piece must be q, r, b, or n.\n";
+            }
+        } else if (needsPromotion(from, to)) {
+            return "Pawn promotion! Pick a piece, e.g.: move " + tokens[1] + " " + tokens[2]
+                    + " q   (q, r, b, or n)\n";
+        }
+
+        try {
+            ws.makeMove(authToken, gameID, new ChessMove(from, to, promotion));
+        } catch (ResponseException e) {
+            return e.getMessage() + "\n";
+        }
+        return "";
+    }
+
+    private ChessPosition parseSquare(String text) {
+        if (text.length() != 2) {
+            return null;
+        }
+        char file = Character.toLowerCase(text.charAt(0));
+        char rank = text.charAt(1);
+        if (file < 'a' || file > 'h' || rank < '1' || rank > '8') {
+            return null;
+        }
+        return new ChessPosition(rank - '0', file - 'a' + 1);
+    }
+
+    private ChessPiece.PieceType parsePromotion(String text) {
+        return switch (text.toLowerCase()) {
+            case "q" -> ChessPiece.PieceType.QUEEN;
+            case "r" -> ChessPiece.PieceType.ROOK;
+            case "b" -> ChessPiece.PieceType.BISHOP;
+            case "n" -> ChessPiece.PieceType.KNIGHT;
+            default -> null;
+        };
+    }
+
+    private boolean needsPromotion(ChessPosition from, ChessPosition to) {
+        if (game == null) {
+            return false;
+        }
+        ChessPiece piece = game.getBoard().getPiece(from);
+        return piece != null
+                && piece.getPieceType() == ChessPiece.PieceType.PAWN
+                && (to.getRow() == 8 || to.getRow() == 1);
     }
 }
