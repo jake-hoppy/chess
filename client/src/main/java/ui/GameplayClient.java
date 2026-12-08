@@ -211,8 +211,9 @@ public class GameplayClient implements ServerMessageObserver {
         }
 
         Collection<ChessPosition> targets = new HashSet<>();
-        for (ChessMove move : game.validMoves(square)){
+        for (ChessMove move : game.validMoves(square)) {
             targets.add(move.getEndPosition());
         }
         return BoardPrinter.draw(game.getBoard(), perspective(), square, targets);
+    }
 }
