@@ -11,6 +11,8 @@ import websocket.messages.ServerMessage;
 import chess.ChessMove;
 import chess.ChessPiece;
 import chess.ChessPosition;
+import java.util.Collection;
+import java.util.HashSet;
 
 import java.util.Locale;
 
@@ -79,6 +81,7 @@ public class GameplayClient implements ServerMessageObserver {
             case "leave" -> leave();
             case "move" -> move(tokens);
             case "resign" -> resign();
+            case "highlight" -> highlight(tokens);
             default -> help();
         };
     }
@@ -192,4 +195,24 @@ public class GameplayClient implements ServerMessageObserver {
         }
         return "";
     }
+    private String highlight(String[] tokens) {
+        if (tokens.length != 2) {
+            return "Usage: highlight <SQUARE>   (e.g. highlight e2)\n";
+        }
+        if (game == null) {
+            return "The board hasn't loaded yet.\n";
+        }
+        ChessPosition square = parseSquare(tokens[1]);
+        if (square == null) {
+            return "Squares look like e2 or h8 (letters a-h, numbers 1-8).\n";
+        }
+        if (game.getBoard().getPiece(square) == null) {
+            return "There's no piece on " + tokens[1] + ".\n";
+        }
+
+        Collection<ChessPosition> targets = new HashSet<>();
+        for (ChessMove move : game.validMoves(square)){
+            targets.add(move.getEndPosition());
+        }
+        return BoardPrinter.draw(game.getBoard(), perspective(), square, targets);
 }
