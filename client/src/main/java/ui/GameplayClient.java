@@ -62,6 +62,8 @@ public class GameplayClient implements ServerMessageObserver {
         String[] tokens = input.trim().split("\\s+");
         String cmd = tokens[0].toLowerCase();
         return switch (cmd) {
+            case "redraw" -> redraw();
+            case "leave" -> leave();
             default -> help();
         };
     }
@@ -79,5 +81,21 @@ public class GameplayClient implements ServerMessageObserver {
                   move <FROM> <TO> [PROMOTION] - make a move (e.g. move e2 e4, move e7 e8 q)
                   resign - forfeit the game
                 """ + common;
+    }
+
+    private String redraw(){
+        if (game == null){
+            return "The board hasn't loaded yet.\n";
+        }
+        return drawBoard();
+    }
+    private String leave() {
+        try {
+            ws.leave(authToken,gameID);
+        } catch (ResponseException e){
+            //leaving anyway
+        }
+        left = true;
+        return "you left the game. \n";
     }
 }
