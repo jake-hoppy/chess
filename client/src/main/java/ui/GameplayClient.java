@@ -24,6 +24,7 @@ public class GameplayClient implements ServerMessageObserver {
     private final ChessGame.TeamColor color;   // null means observer
     private volatile ChessGame game;           // latest board from the server
     private boolean left = false;
+    private boolean confirmingResign = false;
 
     public GameplayClient(String serverUrl, String authToken, int gameID,
                           ChessGame.TeamColor color) throws ResponseException {
@@ -61,13 +62,23 @@ public class GameplayClient implements ServerMessageObserver {
         return left;
     }
 
-    public String eval(String input){
+    public String eval(String input) {
         String[] tokens = input.trim().split("\\s+");
         String cmd = tokens[0].toLowerCase();
+
+        if (confirmingResign) {
+            confirmingResign = false;
+            if (cmd.equals("yes") || cmd.equals("y")) {
+                return resignConfirmed();
+            }
+            return "Resign cancelled.\n";
+        }
+
         return switch (cmd) {
             case "redraw" -> redraw();
             case "leave" -> leave();
             case "move" -> move(tokens);
+            case "resign" -> resign();
             default -> help();
         };
     }
@@ -164,5 +175,21 @@ public class GameplayClient implements ServerMessageObserver {
         return piece != null
                 && piece.getPieceType() == ChessPiece.PieceType.PAWN
                 && (to.getRow() == 8 || to.getRow() == 1);
+    }
+    private String resign() {
+        if (color == null){
+            return "Observers can't resign. \n";
+        }
+        confirmingResign = true;
+        return "Are you sure you want to resign? (Yes/No)\n";
+    }
+
+    private String resignConfirmed() {
+        try{
+            ws.resign(authToken, gameID);
+        } catch (ResponseException e) {
+            return e.getMessage() + "\n";
+        }
+        return "";
     }
 }
